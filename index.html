@@ -1,0 +1,871 @@
+
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+    <title>Neon Synth Pad</title>
+
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            background: #080812;
+            overflow: hidden;
+            font-family: Arial, sans-serif;
+            color: white;
+        }
+
+        canvas {
+            display: block;
+            width: 100vw;
+            height: 100vh;
+            touch-action: none;
+            cursor: crosshair;
+        }
+
+        .interface {
+            position: fixed;
+            top: 25px;
+            left: 30px;
+            pointer-events: none;
+        }
+
+        h1 {
+            font-size: 26px;
+            letter-spacing: 2px;
+        }
+
+        p {
+            margin-top: 8px;
+            color: #888899;
+            font-size: 13px;
+        }
+
+        /* INSTRUMENT PALETTE */
+
+.palette {
+    position: fixed;
+    top: 110px;
+    left: 30px;
+
+    display: flex;
+    gap: 10px;
+
+    z-index: 10;
+}
+
+.instrument-button {
+    padding: 11px 16px;
+
+    background: #151522;
+    border: 1px solid #444455;
+    border-radius: 20px;
+
+    color: white;
+    font-size: 12px;
+    font-weight: bold;
+
+    cursor: pointer;
+
+    transition: 0.2s ease;
+}
+
+.instrument-button:hover {
+    background: #252538;
+    transform: translateY(-2px);
+}
+
+.instrument-button.active {
+    border-color: white;
+    box-shadow: 0 0 12px currentColor;
+}
+
+.instrument-button[data-wave="sine"] {
+    color: #00f5ff;
+}
+
+.instrument-button[data-wave="square"] {
+    color: #ff48b0;
+}
+
+.instrument-button[data-wave="triangle"] {
+    color: #ffc45c;
+}
+/* CLEAR CANVAS BUTTON */
+
+.clear-button {
+    padding: 11px 16px;
+
+    background: transparent;
+    border: 1px solid #555566;
+    border-radius: 20px;
+
+    color: #ffffff;
+    font-size: 12px;
+    font-weight: bold;
+
+    cursor: pointer;
+    transition: 0.2s ease;
+}
+
+.clear-button:hover {
+    background: #ff3344;
+    border-color: #ff3344;
+    transform: translateY(-2px);
+}
+
+/* RESPONSIVE INTERFACE */
+
+.palette {
+    align-items: center;
+    flex-wrap: wrap;
+}
+
+@media (max-width: 600px) {
+
+    .interface {
+        top: 20px;
+        left: 16px;
+    }
+
+    h1 {
+        font-size: 22px;
+    }
+
+    .palette {
+        top: 95px;
+        left: 16px;
+        right: 16px;
+        gap: 7px;
+    }
+
+    .instrument-button,
+    .clear-button {
+        padding: 9px 11px;
+        font-size: 10px;
+    }
+
+}
+
+/* SIMPLE SOUND PANEL */
+
+.simple-panel {
+    position: fixed;
+    bottom: 20px;
+    right: 25px;
+    z-index: 20;
+
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 15px;
+
+    padding: 13px 16px;
+
+    background: rgba(18, 18, 32, 0.95);
+    border: 1px solid #38384A;
+    border-radius: 12px;
+
+    color: white;
+    font-size: 11px;
+}
+
+.volume-control {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+}
+
+.volume-control input {
+    width: 95px;
+    accent-color: #00f5ff;
+    cursor: pointer;
+}
+
+.volume-control output {
+    color: #00f5ff;
+    min-width: 32px;
+}
+
+#muteButton {
+    background: #252538;
+    border: 1px solid #44445A;
+    border-radius: 7px;
+    color: white;
+    padding: 7px 12px;
+    cursor: pointer;
+}
+
+#muteButton:hover {
+    border-color: #00f5ff;
+}
+
+.energy-control {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+}
+
+.energy-track {
+    width: 65px;
+    height: 6px;
+    background: #343449;
+    border-radius: 10px;
+    overflow: hidden;
+}
+
+#energyFill {
+    height: 100%;
+    width: 0%;
+    background: #00f5ff;
+    border-radius: 10px;
+}
+
+@media (max-width: 600px) {
+    .simple-panel {
+        left: 12px;
+        right: 12px;
+        bottom: 12px;
+        gap: 10px;
+    }
+}
+
+    </style>
+</head>
+
+<body>
+
+    <div class="interface">
+        <h1>NEON SYNTH</h1>
+    <p>Hold and draw to play · Move faster to increase the energy</p>
+    </div>
+<div class="palette" id="palette">
+
+    <button class="instrument-button active"
+        data-color="#00f5ff"
+        data-wave="sine">
+        Cyan · Soft
+    </button>
+
+    <button class="instrument-button"
+        data-color="#ff48b0"
+        data-wave="square">
+        Pink · Retro
+    </button>
+
+    <button class="instrument-button"
+        data-color="#ffc45c"
+        data-wave="triangle">
+        Gold · Warm
+    </button>
+
+    <button class="clear-button" id="clearButton">
+        Clear Canvas
+    </button>
+
+</div>
+<div class="simple-panel">
+
+    <div class="volume-control">
+        <label for="masterVolume">VOLUME</label>
+
+        <input
+            type="range"
+            id="masterVolume"
+            min="0"
+            max="100"
+            value="65"
+        >
+
+        <output id="masterVolumeValue">65%</output>
+    </div>
+
+    <button id="muteButton" type="button">
+        Mute
+    </button>
+
+    <div class="energy-control">
+        <span>ENERGY</span>
+
+        <div class="energy-track">
+            <div id="energyFill"></div>
+        </div>
+    </div>
+
+</div>
+    <canvas id="canvas"></canvas>
+
+    <script>
+
+const canvas = document.getElementById("canvas");
+const ctx = canvas.getContext("2d");
+
+// --------------------------------
+// 1. CANVAS SETUP
+// --------------------------------
+
+function resizeCanvas() {
+    canvas.width = window.innerWidth;
+    canvas.height = window.innerHeight;
+}
+
+resizeCanvas();
+window.addEventListener("resize", resizeCanvas);
+
+
+// --------------------------------
+// 2. DRAWING VARIABLES
+// --------------------------------
+
+let drawing = false;
+let lastX = 0;
+let lastY = 0;
+let lastMoveTime = 0;
+// CURRENT INSTRUMENT
+let currentColor = "#00f5ff";
+let currentWaveform = "sine";
+// PARTICLE SYSTEM
+
+const particles = [];
+let previousFrameTime = performance.now();
+
+// --------------------------------
+// 3. MUSICAL SCALE
+// --------------------------------
+
+const scaleFrequencies = [
+    261.63, // C4
+    293.66, // D4
+    329.63, // E4
+    392.00, // G4
+    440.00, // A4
+    523.25, // C5
+    587.33, // D5
+    659.25, // E5
+    783.99, // G5
+    880.00  // A5
+];
+
+let previousNoteIndex = -1;
+let lastNoteTime = 0;
+
+function getRandomFrequency() {
+
+    let randomIndex;
+
+    do {
+        randomIndex = Math.floor(
+            Math.random() * scaleFrequencies.length
+        );
+    } while (randomIndex === previousNoteIndex);
+
+    previousNoteIndex = randomIndex;
+
+    return scaleFrequencies[randomIndex];
+}
+
+
+
+
+    
+function createParticles(x, y) {
+
+    // Create two particles per mouse movement
+    for (let i = 0; i < 2; i++) {
+
+        particles.push({
+
+            x: x + (Math.random() - 0.5) * 5,
+            y: y + (Math.random() - 0.5) * 5,
+
+            vx: (Math.random() - 0.5) * 55,
+            vy: (Math.random() - 0.5) * 55,
+
+            life: 0.6,
+            maxLife: 0.6,
+
+            size: 1.5 + Math.random() * 1.5,
+            color: currentColor
+
+        });
+
+    }
+
+    // Limit particles to maintain performance
+    if (particles.length > 150) {
+        particles.splice(0, particles.length - 150);
+    }
+}
+
+
+
+
+// --------------------------------
+// 4. AUDIO ENGINE
+// --------------------------------
+
+let audioContext = null;
+let oscillator = null;
+let gainNode = null;
+
+// Simple master volume
+let masterGainNode = null;
+let masterVolume = 0.65;
+let isMuted = false;
+
+// SIMPLE SOUND CONTROLS
+
+const masterVolumeSlider =
+    document.getElementById("masterVolume");
+
+const masterVolumeValue =
+    document.getElementById("masterVolumeValue");
+
+const muteButton =
+    document.getElementById("muteButton");
+
+const energyFill =
+    document.getElementById("energyFill");
+
+
+// Master volume
+masterVolumeSlider.addEventListener("input", () => {
+
+    masterVolume = Number(masterVolumeSlider.value) / 100;
+
+    masterVolumeValue.textContent =
+        masterVolumeSlider.value + "%";
+
+    if (masterGainNode && audioContext) {
+
+        masterGainNode.gain.setTargetAtTime(
+            isMuted ? 0 : masterVolume,
+            audioContext.currentTime,
+            0.04
+        );
+
+    }
+
+});
+
+
+// Mute / Unmute
+muteButton.addEventListener("click", () => {
+
+    isMuted = !isMuted;
+
+    muteButton.textContent =
+        isMuted ? "Unmute" : "Mute";
+
+    if (masterGainNode && audioContext) {
+
+        masterGainNode.gain.setTargetAtTime(
+            isMuted ? 0 : masterVolume,
+            audioContext.currentTime,
+            0.04
+        );
+
+    }
+
+});
+
+
+// CONNECT THE INSTRUMENT BUTTONS
+
+const instrumentButtons = document.querySelectorAll(
+    ".instrument-button"
+);
+// CLEAR CANVAS BUTTON
+
+const clearButton = document.getElementById("clearButton");
+
+clearButton.addEventListener("click", () => {
+
+    // Erase everything on the canvas
+    ctx.clearRect(
+        0,
+        0,
+        canvas.width,
+        canvas.height
+    );
+
+    // Remove all remaining particles
+    particles.length = 0;
+
+});
+
+instrumentButtons.forEach((button) => {
+
+    button.addEventListener("click", () => {
+
+        // Get the selected instrument
+        currentColor = button.dataset.color;
+        currentWaveform = button.dataset.wave;
+
+        // Update the active button
+        instrumentButtons.forEach((item) => {
+            item.classList.remove("active");
+        });
+
+        button.classList.add("active");
+
+        // Change the sound immediately if it is playing
+        if (oscillator) {
+            oscillator.type = currentWaveform;
+        }
+
+    });
+
+});
+
+
+// Start the synthesizer
+async function startSound() {
+
+    try {
+
+        if (!audioContext) {
+
+    audioContext = new AudioContext();
+
+    masterGainNode = audioContext.createGain();
+
+    masterGainNode.gain.value =
+        isMuted ? 0 : masterVolume;
+
+    masterGainNode.connect(audioContext.destination);
+}
+
+
+        if (audioContext.state === "suspended") {
+            await audioContext.resume();
+        }
+
+        oscillator = audioContext.createOscillator();
+        gainNode = audioContext.createGain();
+
+        // Smooth electronic sound
+        oscillator.type = currentWaveform;
+
+        oscillator.frequency.setValueAtTime(
+            getRandomFrequency(),
+            audioContext.currentTime
+        );
+
+        gainNode.gain.setValueAtTime(
+            0.0001,
+            audioContext.currentTime
+        );
+
+        oscillator.connect(gainNode);
+        gainNode.connect(masterGainNode);
+
+        oscillator.start();
+
+        gainNode.gain.exponentialRampToValueAtTime(
+            0.05,
+            audioContext.currentTime + 0.08
+        );
+
+        lastNoteTime = performance.now();
+
+    } catch (error) {
+
+        console.error("Audio error:", error);
+
+    }
+}
+
+
+// --------------------------------
+// 5. RANDOM NOTES + VOLUME
+// --------------------------------
+
+ 
+function updateSound(speed) {
+
+    if (!oscillator || !gainNode) return;
+
+    const now = performance.now();
+
+    // Calculate drawing energy from 0 to 1
+    const intensity = Math.max(
+        0,
+        Math.min(speed / 1.0, 1)
+    );
+
+    // Update the visual energy meter
+    energyFill.style.width =
+        (intensity * 100) + "%";
+
+
+    // Faster movement = faster note changes
+    const noteInterval =
+        850 - intensity * 600;
+
+
+    // Slower movement = longer glide
+    // Faster movement = shorter glide
+    const glideTime =
+        0.42 - intensity * 0.28;
+
+
+    // Select new random notes
+    if (now - lastNoteTime >= noteInterval) {
+
+        const frequency = getRandomFrequency();
+
+        oscillator.frequency.setTargetAtTime(
+            frequency,
+            audioContext.currentTime,
+            glideTime
+        );
+
+        lastNoteTime = now;
+    }
+
+
+    // Make the volume difference noticeable
+    const energyCurve = Math.pow(intensity, 1.2);
+
+    const volume =
+        0.025 + energyCurve * 0.18;
+
+    gainNode.gain.setTargetAtTime(
+        volume,
+        audioContext.currentTime,
+        0.04
+    );
+
+}
+
+
+
+
+// --------------------------------
+// 6. STOP SOUND SMOOTHLY
+// --------------------------------
+
+function stopSound() {
+
+    if (!oscillator || !gainNode) return;
+
+    const oldOscillator = oscillator;
+    const oldGain = gainNode;
+
+    const now = audioContext.currentTime;
+
+    oldGain.gain.cancelScheduledValues(now);
+
+    oldGain.gain.setValueAtTime(
+        Math.max(oldGain.gain.value, 0.0001),
+        now
+    );
+
+    oldGain.gain.exponentialRampToValueAtTime(
+        0.0001,
+        now + 0.8
+    );
+
+    oldOscillator.stop(now + 0.85);
+
+    oscillator = null;
+    gainNode = null;
+}
+
+
+// --------------------------------
+// 7. START DRAWING
+// --------------------------------
+
+canvas.addEventListener("pointerdown", (e) => {
+
+    drawing = true;
+
+    canvas.setPointerCapture(e.pointerId);
+
+    lastX = e.clientX;
+    lastY = e.clientY;
+
+    lastMoveTime = performance.now();
+
+    startSound();
+
+});
+
+
+// --------------------------------
+// 8. TRACK MOUSE MOVEMENT
+// --------------------------------
+
+canvas.addEventListener("pointermove", (e) => {
+
+    if (!drawing) return;
+
+    const x = e.clientX;
+    const y = e.clientY;
+
+    const now = performance.now();
+
+    const elapsed = Math.max(now - lastMoveTime, 1);
+
+    const distance = Math.hypot(
+        x - lastX,
+        y - lastY
+    );
+
+    const speed = distance / elapsed;
+
+
+    // Draw neon lines
+    ctx.beginPath();
+
+    ctx.moveTo(lastX, lastY);
+    ctx.lineTo(x, y);
+
+    ctx.strokeStyle = currentColor;
+    ctx.lineWidth = 4;
+    ctx.lineCap = "round";
+    ctx.lineJoin = "round";
+
+    ctx.shadowBlur = 8;
+    ctx.shadowColor = currentColor;
+
+    ctx.stroke();
+
+    // Create glowing particles
+    createParticles(x, y);
+
+    // Update synthesizer
+    updateSound(speed);
+
+    lastX = x;
+    lastY = y;
+
+    lastMoveTime = now;
+
+});
+
+
+// --------------------------------
+// 9. STOP DRAWING
+// --------------------------------
+
+function stopDrawing() {
+
+    if (!drawing) return;
+
+    drawing = false;
+
+    stopSound();
+    energyFill.style.width = "0%";
+
+}
+
+canvas.addEventListener("pointerup", stopDrawing);
+canvas.addEventListener("pointercancel", stopDrawing);
+
+// --------------------------------
+// FADING NEON TRAILS
+// --------------------------------
+
+    
+// --------------------------------
+// FADING TRAILS + PARTICLE ANIMATION
+// --------------------------------
+
+
+
+function animateTrails() {
+
+    const currentTime = performance.now();
+
+    const deltaTime = Math.min(
+        (currentTime - previousFrameTime) / 1000,
+        0.033
+    );
+
+    previousFrameTime = currentTime;
+
+    // Fade old drawings
+    ctx.save();
+
+    ctx.shadowBlur = 0;
+    ctx.fillStyle = "rgba(8, 8, 18, 0.14)";
+
+    ctx.fillRect(
+        0,
+        0,
+        canvas.width,
+        canvas.height
+    );
+
+    ctx.restore();
+    ctx.shadowBlur = 0;
+    // Update and draw particles
+    for (let i = particles.length - 1; i >= 0; i--) {
+
+        const p = particles[i];
+
+        // Move particles
+        p.x += p.vx * deltaTime;
+        p.y += p.vy * deltaTime;
+
+        // Gradually slow them down
+        p.vx *= 0.98;
+        p.vy *= 0.98;
+
+        // Fade particles
+        p.life -= deltaTime;
+
+        const alpha = Math.max(
+            0,
+            p.life / p.maxLife
+        );
+
+        // Draw a simple colored dot
+        ctx.globalAlpha = alpha;
+        ctx.fillStyle = p.color;
+
+        ctx.beginPath();
+
+        ctx.arc(
+            p.x,
+            p.y,
+            p.size,
+            0,
+            Math.PI * 2
+        );
+
+        ctx.fill();
+
+        // Remove expired particles
+        if (p.life <= 0) {
+            particles.splice(i, 1);
+        }
+    }
+
+    // Reset transparency
+    ctx.globalAlpha = 1;
+
+    // Continue animation
+    requestAnimationFrame(animateTrails);
+}
+
+
+// Start animation
+requestAnimationFrame(animateTrails);
+
+
+
+</script>
+
+</body>
+</html>
